@@ -35,12 +35,8 @@ public class NoPrioritySolver implements Solver {
             String operator = operatorsSc.next();
             BigDecimal nextNumber = new BigDecimal(numbersSc.next());
             SolvingResult intermediateResult = aggregate(nextNumber, operator);
-            switch (intermediateResult) {
-                case MathError mErr -> {return mErr;}
-                case SyntaxError sErr -> {return sErr;}
-                case ProgramError pErr -> {return pErr;}
-                case Success suc -> {}
-            }
+            if (!(intermediateResult instanceof Success))
+                return intermediateResult;
         }
         result = new FinalValueExpression(calcAggregator.toString());
         return new Success();
