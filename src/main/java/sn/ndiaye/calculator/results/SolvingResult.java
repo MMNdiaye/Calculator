@@ -7,6 +7,5 @@ public sealed interface SolvingResult {
     final class SyntaxError implements SolvingResult{}
     final class ProgramError implements SolvingResult{}
     final class Success implements SolvingResult{
-        private BigDecimal result;
     }
 }
