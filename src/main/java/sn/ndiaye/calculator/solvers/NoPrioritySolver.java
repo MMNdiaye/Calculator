@@ -30,7 +30,8 @@ public class NoPrioritySolver implements Solver {
 
     private SolvingResult calculate(String expr) {
         initScannersOf(expr);
-        calcAggregator = new BigDecimal(numbersSc.next());
+        String initialNum = numbersSc.next();
+        calcAggregator = new BigDecimal(initialNum);
         while (numbersSc.hasNext()) {
             String operator = operatorsSc.next();
             BigDecimal nextNumber = new BigDecimal(numbersSc.next());

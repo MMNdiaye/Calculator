@@ -15,14 +15,16 @@ public class Calculator {
     private NoPrioritySolver  noPrioritySolver;
     private BigDecimal result;
 
-    public Calculator(NoPrioritySolver noPrioritySolver, PriorityFirstSolver priorityFirstSolver, BracketFirstSolver bracketFirstSolver) {
-        this.priorityFirstSolver = priorityFirstSolver;
-        this.bracketFirstSolver = bracketFirstSolver;
-        this.noPrioritySolver = noPrioritySolver;
+    public Calculator() {
+        this.priorityFirstSolver = new PriorityFirstSolver();
+        this.bracketFirstSolver = new BracketFirstSolver();
+        this.noPrioritySolver = new NoPrioritySolver();
     }
 
     public SolvingResult calculate(RawExpression expr){
-        SolvingResult solvingBracket = bracketFirstSolver.solve(expr);
+        expr = noWhiteSpace(expr);
+        SolvingResult solvingBracket = bracketFirstSolver
+                .solve(expr);
         if (!(solvingBracket instanceof Success))
             return solvingBracket;
 
@@ -30,7 +32,7 @@ public class Calculator {
        if (!(noBracketExpr instanceof NoBracketExpression))
            return new ProgramError();
 
-       SolvingResult solvingPriorities = priorityFirstSolver.solve(expr);
+       SolvingResult solvingPriorities = priorityFirstSolver.solve(noBracketExpr);
        if (!(solvingPriorities instanceof Success))
            return solvingPriorities;
 
@@ -49,6 +51,15 @@ public class Calculator {
        result = new BigDecimal(finalExpr.string());
        return new Success();
 
+    }
+
+    private RawExpression noWhiteSpace(RawExpression rawExpression) {
+        String expr = rawExpression.string();
+        if(expr.contains(" ")) {
+            String noWhiteSpaceExpr = expr.replaceAll("\\s+", "");
+            rawExpression = new RawExpression(noWhiteSpaceExpr);
+        }
+        return rawExpression;
     }
 
     public BigDecimal getResult() {

@@ -18,7 +18,8 @@ public class PriorityFirstSolver implements Solver{
     @Override
     public SolvingResult solve(Expression expression) {
         if (expression instanceof NoBracketExpression expr) {
-
+            String exprString = expr.string();
+            return calculatePriority(exprString);
         }
         return new ProgramError();
     }
@@ -56,7 +57,7 @@ public class PriorityFirstSolver implements Solver{
         leftNum.index = initialIndex;
         leftNum.numberString = "";
 
-        for (int i = initialIndex - 1; i > 0; i--) {
+        for (int i = initialIndex - 1; i >= 0; i--) {
             char value = expr.charAt(i);
             boolean hasReachedNumberLimit = List.of('+', '-', '*', '/').contains(value);
             if (hasReachedNumberLimit)
