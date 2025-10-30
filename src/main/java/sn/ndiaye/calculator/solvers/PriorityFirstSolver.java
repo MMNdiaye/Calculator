@@ -2,6 +2,7 @@ package sn.ndiaye.calculator.solvers;
 
 import sn.ndiaye.calculator.Calculation;
 import sn.ndiaye.calculator.expressions.Expression;
+import sn.ndiaye.calculator.expressions.FinalValueExpression;
 import sn.ndiaye.calculator.expressions.NoBracketExpression;
 import sn.ndiaye.calculator.expressions.NoPriorityExpression;
 import sn.ndiaye.calculator.results.SolvingResult;
@@ -18,7 +19,7 @@ public class PriorityFirstSolver implements Solver{
     @Override
     public SolvingResult solve(Expression expression) {
         if (expression instanceof NoBracketExpression expr) {
-            String exprString = expr.string();
+            var exprString = expr.string();
             return calculatePriority(exprString);
         }
         return new ProgramError();
@@ -30,26 +31,19 @@ public class PriorityFirstSolver implements Solver{
             boolean foundPriority = operator.equals("*") || operator.equals("/");
             if (foundPriority) {
                 int operatorIndex = i;
-                NumberSubString leftNum = getLeftNumberFrom(expr, operatorIndex);
-                NumberSubString rightNum = getRightNumberFrom(expr, operatorIndex);
-                SolvingResult intermediateResult = calculateLocally(
-                        new BigDecimal(leftNum.numberString),
-                        new BigDecimal(rightNum.numberString),
-                        operator
+                var leftNum = getLeftNumberFrom(expr, operatorIndex);
+                var rightNum = getRightNumberFrom(expr, operatorIndex);
+                var oneLessPriority = solveOnePriority(leftNum, rightNum, operator);
+                return replacePriority(
+                        expr.substring(0, leftNum.index),
+                        expr.substring(rightNum.index + 1),
+                        oneLessPriority
                 );
-
-                if (!(intermediateResult instanceof Success))
-                    return intermediateResult;
-
-                return calculatePriority(
-                        expr.substring(0, leftNum.index)
-                                + intermediateResultValue
-                                +expr.substring(rightNum.index + 1));
             }
         }
 
         result = new NoPriorityExpression(expr);
-        return new Success();
+        return new Success(result);
     }
 
     private NumberSubString getLeftNumberFrom(String expr, int initialIndex) {
@@ -88,6 +82,23 @@ public class PriorityFirstSolver implements Solver{
         return rightNum;
     }
 
+
+
+    private SolvingResult solveOnePriority(NumberSubString leftNum, NumberSubString rightNum,
+                                           String operator){
+        if (leftNum.isEmpty() || rightNum.isEmpty())
+            return new SyntaxError();
+
+        SolvingResult intermediateResult = calculateLocally(
+                new BigDecimal(leftNum.numberString),
+                new BigDecimal(rightNum.numberString),
+                operator
+        );
+
+        return intermediateResult;
+
+    }
+
     private SolvingResult calculateLocally(BigDecimal num1, BigDecimal num2, String operator) {
         try {
             intermediateResultValue = Calculation.calculate(num1, num2, operator)
@@ -99,18 +110,28 @@ public class PriorityFirstSolver implements Solver{
         } catch (Exception e) {
             return new ProgramError();
         }
-        return new Success();
+        return new Success(
+                new NoBracketExpression(intermediateResultValue.toString()));
     }
 
-    @Override
-    public Expression solvedExpression() throws NoSuchElementException {
-        if (result  != null)
-            return result;
-        throw new NoSuchElementException();
+    private SolvingResult replacePriority(String alreadySolvedExpr, String leftToSolveExpr, SolvingResult prioSolving) {
+        if (prioSolving instanceof Success success
+            && success.expression() instanceof NoBracketExpression result) {
+            String oneLessPrioExpr = alreadySolvedExpr
+                        + result.string()
+                        + leftToSolveExpr;
+                return calculatePriority(oneLessPrioExpr);
+            }
+
+        return prioSolving;
     }
 
     class NumberSubString {
         int index;
         String numberString;
+
+        boolean isEmpty() {
+            return numberString.isEmpty();
+        }
     }
 }

@@ -9,11 +9,6 @@ import java.util.Scanner;
 public class Main {
 
     public static void main(String[] args) {
-        Calculator calculator = new Calculator();
-        SolvingResult solvingResult = calculator.calculate(new RawExpression("1+1"));
-        System.out.println(solvingResult);
-        if (solvingResult instanceof SolvingResult.Success)
-            System.out.println(calculator.getResult());
 
     }
 }

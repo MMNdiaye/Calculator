@@ -8,11 +8,9 @@ import sn.ndiaye.calculator.results.SolvingResult;
 import sn.ndiaye.calculator.results.SolvingResult.*;
 
 import java.math.BigDecimal;
-import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class NoPrioritySolver implements Solver {
-    private FinalValueExpression result;
     private Scanner numbersSc;
     private Scanner operatorsSc;
     private BigDecimal calcAggregator;
@@ -26,26 +24,32 @@ public class NoPrioritySolver implements Solver {
         return new ProgramError();
     }
 
-
-
     private SolvingResult calculate(String expr) {
         initScannersOf(expr);
-        String initialNum = numbersSc.next();
-        calcAggregator = new BigDecimal(initialNum);
-        while (numbersSc.hasNext()) {
-            String operator = operatorsSc.next();
-            BigDecimal nextNumber = new BigDecimal(numbersSc.next());
-            SolvingResult intermediateResult = aggregate(nextNumber, operator);
-            if (!(intermediateResult instanceof Success))
-                return intermediateResult;
-        }
-        result = new FinalValueExpression(calcAggregator.toString());
-        return new Success();
+        initAggregator();
+        return solveSequentially();
     }
 
     private void initScannersOf(String expr) {
         numbersSc = new Scanner(expr).useDelimiter("[\\+\\-\\*\\/]");
         operatorsSc = new Scanner(expr).useDelimiter("\\d+");
+    }
+
+    private void initAggregator() {
+        String initialNum = numbersSc.next();
+        calcAggregator = new BigDecimal(initialNum);
+    }
+
+    private SolvingResult solveSequentially() {
+        while (numbersSc.hasNext()) {
+            String operator = operatorsSc.next();
+            BigDecimal nextNumber = new BigDecimal(numbersSc.next());
+            SolvingResult intermediateResult = aggregate(nextNumber, operator);
+            if (!(intermediateResult instanceof EmptySuccess))
+                return intermediateResult;
+        }
+        var finalResult = new FinalValueExpression(calcAggregator.toString());
+        return new Success(finalResult);
     }
 
     private SolvingResult aggregate(BigDecimal number, String operator) {
@@ -59,15 +63,7 @@ public class NoPrioritySolver implements Solver {
         } catch (Exception e) {
             return new ProgramError();
         }
-        return new Success();
+        return new EmptySuccess();
     }
 
-
-
-    @Override
-    public Expression solvedExpression() throws NoSuchElementException {
-        if (result != null)
-            return result;
-        throw new NoSuchElementException();
-    }
 }

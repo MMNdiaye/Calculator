@@ -13,7 +13,6 @@ public class Calculator {
     private BracketFirstSolver bracketFirstSolver;
     private PriorityFirstSolver priorityFirstSolver;
     private NoPrioritySolver  noPrioritySolver;
-    private BigDecimal result;
 
     public Calculator() {
         this.priorityFirstSolver = new PriorityFirstSolver();
@@ -23,34 +22,24 @@ public class Calculator {
 
     public SolvingResult calculate(RawExpression expr){
         expr = noWhiteSpace(expr);
+
         SolvingResult solvingBracket = bracketFirstSolver
                 .solve(expr);
-        if (!(solvingBracket instanceof Success))
+        if (!(solvingBracket instanceof Success noBrackets))
             return solvingBracket;
 
-       Expression noBracketExpr = bracketFirstSolver.solvedExpression();
-       if (!(noBracketExpr instanceof NoBracketExpression))
-           return new ProgramError();
-
-       SolvingResult solvingPriorities = priorityFirstSolver.solve(noBracketExpr);
-       if (!(solvingPriorities instanceof Success))
+       SolvingResult solvingPriorities = priorityFirstSolver.solve(noBrackets.expression());
+       if (!(solvingPriorities instanceof Success noPriorities))
            return solvingPriorities;
 
-       Expression noPrioritiesExpr = priorityFirstSolver.solvedExpression();
-       if (!(noPrioritiesExpr instanceof NoPriorityExpression))
-           return new ProgramError();
-
-       SolvingResult finalSolving = noPrioritySolver.solve(noPrioritiesExpr);
-       if (!(finalSolving instanceof Success))
+       SolvingResult finalSolving = noPrioritySolver.solve(noPriorities.expression());
+       if (!(finalSolving instanceof Success finalResult))
            return finalSolving;
 
-       Expression finalResult = noPrioritySolver.solvedExpression();
-       if (!(finalResult instanceof FinalValueExpression finalExpr))
+       if (!(finalResult.expression() instanceof FinalValueExpression finalExpr))
            return new ProgramError();
 
-       result = new BigDecimal(finalExpr.string());
-       return new Success();
-
+       return new Success(finalExpr);
     }
 
     private RawExpression noWhiteSpace(RawExpression rawExpression) {
@@ -62,7 +51,4 @@ public class Calculator {
         return rawExpression;
     }
 
-    public BigDecimal getResult() {
-        return result;
-    }
 }

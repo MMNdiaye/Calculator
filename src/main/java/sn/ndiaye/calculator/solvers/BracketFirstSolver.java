@@ -1,13 +1,10 @@
 package sn.ndiaye.calculator.solvers;
 
-import sn.ndiaye.calculator.expressions.Expression;
-import sn.ndiaye.calculator.expressions.FinalValueExpression;
-import sn.ndiaye.calculator.expressions.NoBracketExpression;
-import sn.ndiaye.calculator.expressions.RawExpression;
+import sn.ndiaye.calculator.expressions.*;
+import sn.ndiaye.calculator.results.BracketFindingResult;
+import sn.ndiaye.calculator.results.BracketFindingResult.*;
 import sn.ndiaye.calculator.results.SolvingResult;
 import sn.ndiaye.calculator.results.SolvingResult.*;
-
-import java.util.NoSuchElementException;
 
 public class BracketFirstSolver implements Solver{
     private PriorityFirstSolver priorityFirstSolver;
@@ -29,40 +26,110 @@ public class BracketFirstSolver implements Solver{
     }
 
     private SolvingResult calculate(String expr) {
+        var findingOpeningBracketResult = findOpeningBracketIn(expr);
+        switch (findingOpeningBracketResult) {
+            case NoBracketFound noBr -> {
+                return new Success(new NoBracketExpression(expr));
+            }
+
+            case FoundOpeningBracket opBr -> {
+                return solveInnerBracketExprFrom(expr,opBr.index());
+            }
+
+            case FoundUnexpectedClosingBracket errBr -> {
+                return new SyntaxError();
+            }
+
+            default -> {return new ProgramError();}
+        }
+    }
+
+    private BracketFindingResult findOpeningBracketIn(String expr) {
         for (int i = 0; i < expr.length(); i++) {
-            char val = expr.charAt(i);
-            if (val == '(') {
-                SolvingResult result = calculate(expr.substring(i + 1));
-                if (result instanceof Success) {
-                    Expression solvedExpr = noPrioritySolver.solvedExpression();
-                    if (solvedExpr instanceof FinalValueExpression finalExp) {
-                        String solvedExprString = finalExp.string();
-                        String oneLessBracketExpr = expr.substring(0, i)
-                                + solvedExprString
-                                + expr.substring(i + solvedExprString.length() + 2);
-                        return calculate(oneLessBracketExpr);
-                    }
+                char val = expr.charAt(i);
+                if (val == '(')
+                    return new FoundOpeningBracket(i);
+                if (val == ')')
+                    return new FoundUnexpectedClosingBracket();
+            }
+        return new NoBracketFound();
+    }
+
+    private SolvingResult solveInnerBracketExprFrom(String expr, int opBrIndex) {
+        var findingClosingBracketResult =
+                findClosingBracketIn(expr.substring(opBrIndex + 1));
+        switch (findingClosingBracketResult) {
+            case NoBracketFound noBr -> {
+                return new SyntaxError();
+            }
+
+            case FoundOpeningBracket innerOpBr -> {
+                // We searched a bracket from a substring starting after opening bracket
+                int innerOpBrIndex = opBrIndex + 1 + innerOpBr.index();
+                var foundClosingBracket =
+                        findClosingBracketIn(expr.substring(innerOpBrIndex + 1));
+                if (foundClosingBracket instanceof NoBracketFound)
+                    return new SyntaxError();
+
+                if (foundClosingBracket instanceof FoundClosingBracket clsBr) {
+                    // We searched clsBrIndex from a substring starting after opening bracket
+                    int clsBrIndex = innerOpBrIndex + 1 + clsBr.index();
+                    return solveOneBracket(expr, innerOpBrIndex, clsBrIndex);
                 }
 
-                return result;
+
             }
 
-            if (val == ')') {
-                SolvingResult prioritySolve = priorityFirstSolver
-                        .solve(new NoBracketExpression(expr.substring(0, i)));
-                if (prioritySolve instanceof Success)
-                    return noPrioritySolver
-                            .solve(priorityFirstSolver.solvedExpression());
+            case FoundClosingBracket clsBr -> {
+                // We searched clsBrIndex from a substring starting after opening bracket
+                int clsBrIndex = opBrIndex + 1 + clsBr.index();
+                return solveOneBracket
+                        (expr, opBrIndex, clsBrIndex);
+
             }
+
+            default -> {return new ProgramError();}
         }
-        noBracketExpression = new NoBracketExpression(expr);
-        return new Success();
+
+        return new ProgramError();
     }
 
-    @Override
-    public Expression solvedExpression() throws NoSuchElementException {
-        if (noBracketExpression != null)
-            return noBracketExpression;
-        throw new NoSuchElementException();
+    private SolvingResult solveOneBracket(String expr, int opBrIndex, int clsBrIndex) {
+        String exprToSolve =
+                expr.substring(opBrIndex + 1, clsBrIndex);
+        NoBracketExpression subExpr = new NoBracketExpression(exprToSolve);
+        SolvingResult solvingPriorities = priorityFirstSolver.solve(subExpr);
+        if (solvingPriorities instanceof Success noPriority
+                && noPriority.expression() instanceof NoPriorityExpression noPrioExpr) {
+            SolvingResult solvingExpr = noPrioritySolver.solve(noPrioExpr);
+            if (solvingExpr instanceof Success result
+                && result.expression() instanceof FinalValueExpression finalResult) {
+                    return calculate(
+                            expr.substring(0, opBrIndex)
+                            + finalResult.string()
+                            + expr.substring(clsBrIndex + 1)
+                    );
+                }
+
+                return solvingExpr;
+            }
+        return solvingPriorities;
     }
+
+
+
+
+    private BracketFindingResult findClosingBracketIn(String expr) {
+        for (int i = 0; i < expr.length(); i++) {
+                char val = expr.charAt(i);
+                if (val == '(')
+                    return new FoundOpeningBracket(i);
+                if (val == ')')
+                    return new FoundClosingBracket(i);
+        }
+        return new NoBracketFound();
+    }
+
+
+
 }
